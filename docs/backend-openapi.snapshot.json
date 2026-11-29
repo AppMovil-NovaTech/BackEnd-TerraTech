@@ -6011,6 +6011,16 @@
           "imageUrl": {
             "type": "string",
             "nullable": true
+          },
+          "ownerUserId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "ownerProfileId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
