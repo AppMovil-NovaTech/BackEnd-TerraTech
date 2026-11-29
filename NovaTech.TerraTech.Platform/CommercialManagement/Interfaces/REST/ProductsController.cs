@@ -52,8 +52,9 @@ public class ProductsController(IProductService productService, ILogger<Products
     public async Task<IActionResult> GetAllProducts(CancellationToken cancellationToken)
     {
         var query = new GetAllProductsQuery();
-        var products = await productService.Handle(query, cancellationToken);
-        var resources = products.Select(ProductResourceFromEntityAssembler.ToResourceFromEntity);
+        var products = (await productService.Handle(query, cancellationToken)).ToList();
+        var owners = await productService.FindOwnerInventoriesAsync(products.Select(p => p.Id).ToList(), cancellationToken);
+        var resources = products.Select(p => ProductResourceFromEntityAssembler.ToResourceFromEntity(p, owners.GetValueOrDefault(p.Id)));
         return Ok(resources);
     }
 
@@ -68,7 +69,8 @@ public class ProductsController(IProductService productService, ILogger<Products
         var product = await productService.Handle(query, cancellationToken);
         if (product == null)
             return NotFound();
-        var resource = ProductResourceFromEntityAssembler.ToResourceFromEntity(product);
+        var owners = await productService.FindOwnerInventoriesAsync([product.Id], cancellationToken);
+        var resource = ProductResourceFromEntityAssembler.ToResourceFromEntity(product, owners.GetValueOrDefault(product.Id));
         return Ok(resource);
     }
 
@@ -146,7 +148,10 @@ public class ProductsController(IProductService productService, ILogger<Products
         if (resource is null || resource.Price <= 0m) return BadRequest();
         var result = await productService.Handle(new UpdateProductPriceCommand(id, User.UserId(), resource.Price), ct);
         if (result.IsSuccess && result.Value is not null)
-            return Ok(ProductResourceFromEntityAssembler.ToResourceFromEntity(result.Value));
+        {
+            var owners = await productService.FindOwnerInventoriesAsync([id], ct);
+            return Ok(ProductResourceFromEntityAssembler.ToResourceFromEntity(result.Value, owners.GetValueOrDefault(id)));
+        }
         if (result.Error is CommercialError.NotFound) return NotFound();
         if (result.Error is CommercialError.InvalidProductId) return BadRequest();
         return Problem(title: "Could not update published price", statusCode: 500);

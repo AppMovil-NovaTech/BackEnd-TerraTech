@@ -48,6 +48,14 @@ public class ProductService(IProductRepository productRepository, IInventoryRepo
         return await productRepository.FindByIdAsync(query.Id, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<int, StockManagement.Domain.Model.Aggregates.Inventory>> FindOwnerInventoriesAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken = default)
+    {
+        if (productIds.Count == 0) return new Dictionary<int, StockManagement.Domain.Model.Aggregates.Inventory>();
+        var inventories = await inventoryRepository.FindByProductIdsAsync(productIds, cancellationToken);
+        // StockService creates one product per inventory; MinBy only keeps the result deterministic.
+        return inventories.GroupBy(i => i.ProductId).ToDictionary(g => g.Key, g => g.MinBy(i => i.Id)!);
+    }
+
     public async Task<Result<Product>> Handle(RegisterProductConsultationCommand command, CancellationToken cancellationToken = default)
     {
         if (command.ProductId <= 0)
