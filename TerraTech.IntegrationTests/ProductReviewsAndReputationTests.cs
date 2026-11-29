@@ -289,10 +289,10 @@ public class ProductReviewsAndReputationTests
         iamFacade.SeedUser(1, "Usuario 1");
         iamFacade.SeedUser(2, "Usuario 2");
 
-        var c1 = CreateCommentEntity(1, 1, productId, 10, "Excelente", 5, DateTimeOffset.UtcNow.AddHours(-1));
-        var c2 = CreateCommentEntity(2, 2, productId, 10, "Regular", 3, DateTimeOffset.UtcNow.AddHours(-2));
+        var c1 = CreateCommentEntity(1, 1, productId, 10, "Excelente producto", 5, DateTimeOffset.UtcNow.AddHours(-1));
+        var c2 = CreateCommentEntity(2, 2, productId, 10, "Regular calidad", 3, DateTimeOffset.UtcNow.AddHours(-2));
         var c3 = CreateCommentEntity(3, 1, productId, 10, "Magnífico producto", 5, DateTimeOffset.UtcNow.AddHours(-3));
-        var c4 = CreateCommentEntity(4, 2, productId, 10, "Bueno", 4, DateTimeOffset.UtcNow.AddHours(-4));
+        var c4 = CreateCommentEntity(4, 2, productId, 10, "Bueno en general", 4, DateTimeOffset.UtcNow.AddHours(-4));
         commentRepo.Seed([c1, c2, c3, c4]);
 
         // Act
@@ -323,6 +323,31 @@ public class ProductReviewsAndReputationTests
         // Assert
         var badRequest = Assert.IsType<BadRequestObjectResult>(response);
         Assert.Equal("Rating filter must be between 1 and 5", badRequest.Value);
+    }
+
+    [Theory]
+    [InlineData(9, false)]
+    [InlineData(10, true)]
+    [InlineData(500, true)]
+    [InlineData(501, false)]
+    public void Comment_ContentLength_MustBeBetween10And500AfterTrim(int length, bool valid)
+    {
+        var content = "  " + new string('a', length) + "  ";
+        var create = () => new Comment(new CreateCommentCommand(1, 1, 10, content, 4));
+        var comment = CreateCommentEntity(1, 1, 1, 10, "Contenido inicial válido", 4, DateTimeOffset.UtcNow);
+        var update = () => comment.UpdateContent(content, 4);
+
+        if (valid)
+        {
+            Assert.Equal(length, create().Content.Length);
+            update();
+            Assert.Equal(length, comment.Content.Length);
+        }
+        else
+        {
+            Assert.Throws<ArgumentException>(create);
+            Assert.Throws<ArgumentException>(update);
+        }
     }
 
     [Fact]

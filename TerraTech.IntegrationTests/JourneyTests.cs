@@ -335,7 +335,7 @@ public partial class JourneyTests(TestServer server) : IClassFixture<TestServer>
         var order = await Create("orders", new { userId = a.userId, productId = inventoryProductId, quantity = 1, paymentMethod = 0, isSubscription = false });
         var notification = await Create("notifications", new { profileId = a.profileId, title = "Demo", message = "Test", isAlert = false });
         var community = await Create("community-profiles", new { profileId = a.profileId, nickname = "Farmer", reputationScore = 0, publicBio = "Demo", visibilityStatus = 1 });
-        var comment = await Create("comments", new { userId = a.userId, productId = product, targetProfileId = b.profileId, content = "Private", rating = 4 });
+        var comment = await Create("comments", new { userId = a.userId, productId = product, targetProfileId = b.profileId, content = "Private review", rating = 4 });
         foreach (var (route, id) in new[]
         {
             ("reports", report),

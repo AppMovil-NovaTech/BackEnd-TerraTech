@@ -35,6 +35,7 @@ La API necesita estas variables y secretos.
 | `Email__ApiKey` | Referencia al secreto del proveedor de correo |
 | `Email__From` | Remitente autorizado por el proveedor |
 | `Email__PublicBaseUrl` | URL pública HTTPS de la API |
+| `Webhooks__ApiKey` | Referencia al secreto que el proveedor externo envía en el header `X-Api-Key` a `POST /api/v1/recommendations/webhook` (US21). Si falta, ese endpoint responde siempre `401 INVALID_API_KEY` |
 
 El registro necesita el servicio de correo configurado para enviar la
 verificación. Revisar el dominio/remitente y las restricciones de entrega
