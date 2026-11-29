@@ -9,41 +9,13 @@ using NovaTech.TerraTech.Platform.Shared.Application.Model;
 using NovaTech.TerraTech.Platform.Shared.Domain.Repositories;
 
 namespace NovaTech.TerraTech.Platform.Monitoring.Application.Internal.CommandServices;
-public class DeviceCommandService(IDeviceRepository deviceRepository, IFieldRepository fieldRepository, IUnitOfWork unitOfWork, ILogger<DeviceCommandService> logger) : IDeviceCommandService
+public class DeviceCommandService(IDeviceRepository deviceRepository, IUnitOfWork unitOfWork, ILogger<DeviceCommandService> logger, SensorRegistrationService registration) : IDeviceCommandService
 {
-    private static readonly System.Text.RegularExpressions.Regex SensorCodeRegex = new("^TT-[0-9A-Z]{6}$", System.Text.RegularExpressions.RegexOptions.Compiled);
-
     public async Task<Result<Device>> Handle(CreateDeviceCommand command, CancellationToken cancellationToken = default)
     {
-        var normalizedMac = command.MacAddress.Normalize();
-        if (command.SensorCode is not null && !SensorCodeRegex.IsMatch(command.SensorCode))
-            throw new ApiFailure(400, "INVALID_SENSOR_CODE", "Sensor code must match format TT-XXXXXX.");
-        if (command.Name is not null && (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length > 100))
-            throw new ApiFailure(400, "INVALID_NAME", "Device name must be between 1 and 100 characters.");
-        if (await fieldRepository.FindByIdAsync(command.FieldId.Value, cancellationToken)is null)
-            throw new ApiFailure(404, "FIELD_NOT_FOUND", "Field was not found.");
-        if (await deviceRepository.ExistsByMacAddressAsync(normalizedMac, cancellationToken))
-            throw new ApiFailure(409, "DEVICE_ALREADY_REGISTERED", "A device with this MAC address is already registered.");
-        if (command.SensorCode is not null && await deviceRepository.ExistsBySensorCodeAsync(command.SensorCode, cancellationToken))
-            throw new ApiFailure(409, "SENSOR_OCCUPIED", "Sensor is already associated.");
-
-        try
-        {
-            var device = new Device(command with { MacAddress = normalizedMac });
-            await deviceRepository.AddAsync(device, cancellationToken);
-            await unitOfWork.CompleteAsync(cancellationToken);
-            return Result<Device>.Success(device);
-        }
-        catch (ArgumentException ex)
-        {
-            logger.LogWarning(ex, "Invalid arguments while creating device with MAC {MacAddress}", normalizedMac);
-            return Result<Device>.Failure(CreateDeviceError.InvalidData, ex.Message);
-        }
-        catch (DbUpdateException ex)when (DatabaseErrors.IsUniqueViolation(ex))
-        {
-            var codeOccupied = command.SensorCode is not null && await deviceRepository.ExistsBySensorCodeAsync(command.SensorCode, cancellationToken);
-            throw new ApiFailure(409, codeOccupied ? "SENSOR_OCCUPIED" : "DEVICE_ALREADY_REGISTERED", codeOccupied ? "Sensor is already associated." : "A device with this MAC address is already registered.");
-        }
+        var name = string.IsNullOrWhiteSpace(command.Name) ? "Sensor" : command.Name.Trim();
+        var device = await registration.Register(command.SensorCode, command.MacAddress.Value, command.FieldId.Value, name, command.Status.Value, command.LastSync, cancellationToken, command.BatteryLevelPercent);
+        return Result<Device>.Success(device);
     }
 
     public async Task<Result<Device>> Handle(UpdateDeviceCommand command, CancellationToken cancellationToken = default)
@@ -106,5 +78,10 @@ public class DeviceCommandService(IDeviceRepository deviceRepository, IFieldRepo
             logger.LogError(ex, "Unexpected error deleting device {Id}", command.Id);
             return Result<Device>.Failure(CreateDeviceError.UnexpectedError, ex.Message);
         }
+    }
+
+    private static bool IsDuplicateKeyViolation(DbUpdateException exception)
+    {
+        return DatabaseErrors.IsUniqueViolation(exception);
     }
 }

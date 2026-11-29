@@ -9,5 +9,6 @@ public interface IDeviceRepository : IBaseRepository<Device>
     Task<Device?> FindByMacAddressAsync(MacAddress macAddress, CancellationToken cancellationToken = default);
     Task<bool> ExistsByMacAddressAsync(MacAddress macAddress, CancellationToken cancellationToken = default);
     Task<bool> ExistsBySensorCodeAsync(string sensorCode, CancellationToken cancellationToken = default);
+    void Detach(Device device);
     Task<IEnumerable<Device>> FindByStatusAsync(DeviceStatus status, CancellationToken cancellationToken = default);
 }

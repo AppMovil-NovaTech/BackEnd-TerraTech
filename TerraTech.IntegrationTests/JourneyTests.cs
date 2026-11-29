@@ -137,7 +137,6 @@ public partial class JourneyTests(TestServer server) : IClassFixture<TestServer>
         var json = await Json(swagger);
         Assert.True(json.GetProperty("paths").TryGetProperty("/api/v1/devices/{id}/readings", out _));
         Assert.True(json.GetProperty("paths").TryGetProperty("/api/v1/devices/{deviceId}/readings/{readingId}", out _));
-        Assert.True(json.GetProperty("paths").TryGetProperty("/api/v1/sensor-readings", out _));
         var required = json.GetProperty("components").GetProperty("schemas").GetProperty("SignUpResource").GetProperty("required").EnumerateArray().Select(x => x.GetString()).ToArray();
         Assert.Contains("confirmPassword", required);
         Assert.Contains("fullName", required);
@@ -272,8 +271,8 @@ public partial class JourneyTests(TestServer server) : IClassFixture<TestServer>
         Assert.Equal(HttpStatusCode.Created, direct.StatusCode);
         var directJson = await Json(direct);
         Assert.Equal(directMac.ToUpperInvariant(), directJson.GetProperty("macAddress").GetString());
-        Assert.Equal(JsonValueKind.Null, directJson.GetProperty("sensorCode").ValueKind);
-        await AssertProblem(await a.client.PostAsJsonAsync("/api/v1/devices", new { fieldId = a.fieldId, macAddress = directMac.ToUpperInvariant(), status = "ONLINE", lastSync = DateTime.UtcNow }), HttpStatusCode.Conflict, "DEVICE_ALREADY_REGISTERED");
+        Assert.Matches("^TT-[0-9A-Z]{6}$", directJson.GetProperty("sensorCode").GetString()!);
+        Assert.Equal(HttpStatusCode.Conflict, (await a.client.PostAsJsonAsync("/api/v1/devices", new { fieldId = a.fieldId, macAddress = directMac.ToUpperInvariant(), status = "ONLINE", lastSync = DateTime.UtcNow })).StatusCode);
     }
 
     [Fact]

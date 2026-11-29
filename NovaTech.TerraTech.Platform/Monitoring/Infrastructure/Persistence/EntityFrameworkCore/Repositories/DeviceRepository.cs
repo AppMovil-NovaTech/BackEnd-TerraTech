@@ -30,6 +30,11 @@ public class DeviceRepository(AppDbContext context) : BaseRepository<Device>(con
         return await Context.Set<Device>().IgnoreQueryFilters().AnyAsync(d => d.SensorCode == sensorCode, cancellationToken);
     }
 
+    public void Detach(Device device)
+    {
+        Context.Entry(device).State = EntityState.Detached;
+    }
+
     public async Task<IEnumerable<Device>> FindByStatusAsync(DeviceStatus status, CancellationToken cancellationToken = default)
     {
         return await Context.Set<Device>().Where(d => d.Status.Value == status.Value).ToListAsync(cancellationToken);
