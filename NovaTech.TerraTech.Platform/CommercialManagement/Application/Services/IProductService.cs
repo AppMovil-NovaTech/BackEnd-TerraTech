@@ -16,4 +16,5 @@ public interface IProductService
 
     Task<Result<Product>> Handle(CheckProductInactivityCommand command, CancellationToken cancellationToken = default);
     Task<Result<Product>> Handle(UpdateProductPriceCommand command, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<int, StockManagement.Domain.Model.Aggregates.Inventory>> FindOwnerInventoriesAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken = default);
 }

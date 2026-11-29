@@ -16,4 +16,9 @@ public class InventoryRepository(AppDbContext context) : BaseRepository<Inventor
     {
         return await Context.Set<Inventory>().Where(i => i.FieldId == fieldId).ToListAsync(cancellationToken);
     }
+
+    public async Task<IEnumerable<Inventory>> FindByProductIdsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken = default)
+    {
+        return await Context.Set<Inventory>().IgnoreQueryFilters().Where(i => productIds.Contains(i.ProductId)).ToListAsync(cancellationToken);
+    }
 }

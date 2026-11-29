@@ -169,6 +169,7 @@ public class ProductReviewsAndReputationTests
         public Task<IEnumerable<Inventory>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IEnumerable<Inventory>>([]);
         public Task<Inventory?> FindByProductIdAsync(int productId, CancellationToken cancellationToken = default) => Task.FromResult<Inventory?>(null);
         public Task<IEnumerable<Inventory>> FindByFieldIdAsync(int fieldId, CancellationToken cancellationToken = default) => Task.FromResult<IEnumerable<Inventory>>([]);
+        public Task<IEnumerable<Inventory>> FindByProductIdsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken = default) => Task.FromResult<IEnumerable<Inventory>>([]);
     }
 
     private class FakeProfileRepository : IProfileRepository
